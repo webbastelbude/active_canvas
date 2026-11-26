@@ -1,6 +1,8 @@
 module ActiveCanvas
   class Setting < ApplicationRecord
-    validates :key, presence: true, uniqueness: true
+    include ActiveCanvas::Tenantable
+
+    validates :key, presence: true, uniqueness: { scope: :parking_id }
 
     # Keys that should be encrypted in the database
     ENCRYPTED_KEYS = %w[
@@ -28,12 +30,25 @@ module ActiveCanvas
     }.freeze
 
     class << self
+      # Globale (mandantenuebergreifende) Keys: AI-Konfiguration und API-Keys
+      # liegen immer im Plattform-Scope (parking_id IS NULL) und werden nur vom
+      # Super-Admin verwaltet. Alle uebrigen Settings sind pro Mandant.
+      def global_key?(key)
+        key.to_s.start_with?("ai_")
+      end
+
+      # Liefert die passende Relation: globale Keys ungescopt im Plattform-Scope,
+      # sonst der per default_scope gesetzte aktuelle Mandant.
+      def scope_for(key)
+        global_key?(key) ? unscoped.where(parking_id: nil) : all
+      end
+
       def get(key)
         key = key.to_s
         cache = Current.settings_cache
         return cache[key] if cache.key?(key)
 
-        setting = find_by(key: key)
+        setting = scope_for(key).find_by(key: key)
         value = if setting.nil?
           nil
         elsif ENCRYPTED_KEYS.include?(key) && setting.encrypted_value.present?
@@ -48,7 +63,8 @@ module ActiveCanvas
       def set(key, value)
         retried = false
         begin
-          setting = find_or_initialize_by(key: key)
+          setting = scope_for(key).find_or_initialize_by(key: key)
+          setting.parking_id = nil if global_key?(key)
 
           if ENCRYPTED_KEYS.include?(key.to_s) && value.present?
             setting.encrypted_value = encrypt_value(value)
@@ -72,7 +88,7 @@ module ActiveCanvas
 
       # Check if an API key is configured (without revealing the value)
       def api_key_configured?(key)
-        setting = find_by(key: key)
+        setting = scope_for(key).find_by(key: key)
         return false unless setting
 
         setting.encrypted_value.present? || setting.value.present?

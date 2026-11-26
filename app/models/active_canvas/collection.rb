@@ -1,5 +1,6 @@
 module ActiveCanvas
   class Collection < ApplicationRecord
+    include ActiveCanvas::Tenantable
     RESERVED_SLUGS = %w[_literal].freeze
     # Keys CollectionSource puts on every row; a field may not shadow them.
     RESERVED_FIELD_IDS = %w[id slug published_at].freeze
@@ -13,7 +14,7 @@ module ActiveCanvas
     before_validation :assign_missing_field_ids
 
     validates :name, presence: true
-    validates :slug, presence: true, uniqueness: true
+    validates :slug, presence: true, uniqueness: { scope: :parking_id }
     validate :slug_not_reserved
     validate :fields_well_formed
 

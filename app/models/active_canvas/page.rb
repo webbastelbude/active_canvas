@@ -1,5 +1,7 @@
 module ActiveCanvas
   class Page < ApplicationRecord
+    include ActiveCanvas::Tenantable
+
     belongs_to :page_type
     has_many :versions, class_name: "ActiveCanvas::PageVersion", dependent: :destroy
     has_many :redirects, class_name: "ActiveCanvas::PageRedirect", dependent: :destroy
@@ -9,7 +11,7 @@ module ActiveCanvas
     attribute :bindings, default: {}
 
     validates :title, presence: true
-    validates :slug, uniqueness: true, allow_blank: true
+    validates :slug, uniqueness: { scope: :parking_id }, allow_blank: true
     validate :bindings_shape
 
     before_save :set_default_slug
