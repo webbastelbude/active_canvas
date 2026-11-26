@@ -1,5 +1,12 @@
 module ActiveCanvas
   class Configuration
+    # ==> Multi-Tenancy (PPR)
+    # Callable, das die ID des aktuellen Mandanten (Parking) liefert oder nil
+    # fuer den globalen/Plattform-Kontext. Wird vom Tenantable-Concern und den
+    # tenant-scoped Settings genutzt.
+    # Beispiel: config.tenant_id_resolver = -> { Current.parking&.id }
+    attr_accessor :tenant_id_resolver
+
     # ==> Authentication
     # Authentication callback for public pages
     # Set to a proc/lambda that will be called as a before_action

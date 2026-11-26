@@ -1,9 +1,11 @@
 module ActiveCanvas
   class Partial < ApplicationRecord
+    include ActiveCanvas::Tenantable
+
     TYPES = %w[header footer].freeze
 
     validates :name, presence: true
-    validates :partial_type, presence: true, inclusion: { in: TYPES }, uniqueness: true
+    validates :partial_type, presence: true, inclusion: { in: TYPES }, uniqueness: { scope: :parking_id }
 
     scope :active, -> { where(active: true) }
 

@@ -1,10 +1,12 @@
 module ActiveCanvas
   class Page < ApplicationRecord
+    include ActiveCanvas::Tenantable
+
     belongs_to :page_type
     has_many :versions, class_name: "ActiveCanvas::PageVersion", dependent: :destroy
 
     validates :title, presence: true
-    validates :slug, uniqueness: true, allow_blank: true
+    validates :slug, uniqueness: { scope: :parking_id }, allow_blank: true
 
     before_save :set_default_slug
     before_save :normalize_slug

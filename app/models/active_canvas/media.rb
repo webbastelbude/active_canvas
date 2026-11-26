@@ -1,5 +1,7 @@
 module ActiveCanvas
   class Media < ApplicationRecord
+    include ActiveCanvas::Tenantable
+
     # Use configured storage service if specified, otherwise default
     # Host app can set ActiveCanvas.config.storage_service = :public
     # and define a 'public' service in config/storage.yml for cloud storage

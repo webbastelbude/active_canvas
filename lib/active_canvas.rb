@@ -22,5 +22,11 @@ module ActiveCanvas
     def config
       configuration
     end
+
+    # ID des aktuellen Mandanten (Parking) oder nil im globalen Kontext.
+    def current_tenant_id
+      resolver = config.tenant_id_resolver
+      resolver.respond_to?(:call) ? resolver.call : nil
+    end
   end
 end
